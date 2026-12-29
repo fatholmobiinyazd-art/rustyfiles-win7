@@ -1,0 +1,41 @@
+name: Build RustyFiles Classic (x86)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "classic/**"
+      - ".github/workflows/build-classic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-classic:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Configure MSVC x86 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Build Release x86
+        shell: pwsh
+        run: |
+          msbuild classic\RustyFilesClassic.sln /t:Rebuild /nologo /m /p:Configuration=Release /p:Platform=Win32
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify executable architecture and dependencies
+        shell: cmd
+        run: classic\scripts\verify-build.cmd
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: RustyFilesClassic-x86
+          path: classic/dist/RustyFilesClassic.exe
+          if-no-files-found: error
+          retention-days: 14
